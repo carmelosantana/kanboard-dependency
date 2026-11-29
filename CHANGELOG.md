@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Use Harbor theme tokens for dependency badges and status pills, with fallback colors when Harbor is absent.
+
 ## 1.0.1 — 2026-11-17
 
 ### Fixed

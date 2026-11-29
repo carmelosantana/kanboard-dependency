@@ -7,5 +7,8 @@
     "homepage": "https://github.com/carmelosantana/kanboard-dependency",
     "kanboard_version": ">=1.2.47",
     "php_version": ">=8.4",
-    "recommends": [ { "plugin": "CalendarPlugin", "min_version": "1.1.0", "reason": "adds blocked/blocker badges on calendar events" } ]
+    "recommends": [
+        { "plugin": "CalendarPlugin", "min_version": "1.1.0", "reason": "adds blocked/blocker badges on calendar events" },
+        { "plugin": "Harbor", "min_version": "2.3.0", "reason": "theme tokens for dependency badges and status pills" }
+    ]
 }
