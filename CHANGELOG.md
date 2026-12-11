@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1 — 2026-12-11
+
+- The status pill is no longer uppercase.
+
 ## 1.1.0 — 2026-11-30
 
 ### Changed

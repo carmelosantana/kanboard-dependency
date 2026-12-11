@@ -63,7 +63,6 @@
     padding: 3px 7px;
     border-radius: var(--radius, 3px);
     white-space: nowrap;
-    text-transform: uppercase;
 }
 
 .dep-done {
