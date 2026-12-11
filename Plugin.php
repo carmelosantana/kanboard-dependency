@@ -42,7 +42,7 @@ class Plugin extends Base
 
         // Calendar integration: consume CalendarPlugin's generic
         // `calendarEventDecorators` extension point (Task 0, CalendarPlugin
-        // >= 1.1.0) to push a blocked badge onto FullCalendar events. Append
+        // >= 1.1.1) to push a blocked badge onto FullCalendar events. Append
         // rather than overwrite, since other suite plugins may also register
         // decorators on this same container key. The closure captures $this
         // (the Plugin instance) so `$this->dependencyModel` resolves lazily,
