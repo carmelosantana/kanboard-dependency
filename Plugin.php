@@ -6,6 +6,7 @@ use Kanboard\Core\Plugin\Base;
 use Kanboard\Model\TaskLinkModel;
 use Kanboard\Plugin\DependencyPlugin\Helper\DependencyHelper;
 use Kanboard\Plugin\DependencyPlugin\Model\DependencyModel;
+use Kanboard\Plugin\DependencyPlugin\Model\McpDependencies;
 use Kanboard\Plugin\DependencyPlugin\Subscriber\DependencyLinkSubscriber;
 
 class Plugin extends Base
@@ -57,6 +58,16 @@ class Plugin extends Base
                 }
                 return $event;
             })
+        );
+    }
+
+    /** Local handlers behind mcp-tools.json, called by the McpServer plugin when it is installed. */
+    public function getMcpHandlers(): array
+    {
+        $dependencies = new McpDependencies($this->container);
+        return array(
+            'listBlocked' => $dependencies->listBlocked(...),
+            'checkLink'   => $dependencies->checkLink(...),
         );
     }
 

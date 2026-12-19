@@ -148,4 +148,31 @@ class DependencyModelTest extends Base
         $this->assertArrayHasKey($pid, $cache);
         $this->assertSame(array(), $cache[$pid]);
     }
+
+    /** Pins the board's map: closed blockers are left out, closed subjects and other projects' blockers are not. */
+    public function testBlockedMapForAMixOfLinks()
+    {
+        $projects = new \Kanboard\Model\ProjectModel($this->container);
+        $tasks = new \Kanboard\Model\TaskCreationModel($this->container);
+        $links = new \Kanboard\Model\TaskLinkModel($this->container);
+        $status = new \Kanboard\Model\TaskStatusModel($this->container);
+        $blockedBy = (new \Kanboard\Model\LinkModel($this->container))->getByLabel('is blocked by')['id'];
+        $here = $projects->create(array('name' => 'Here'));
+        $there = $projects->create(array('name' => 'There'));
+        foreach (array('a' => $here, 'b' => $here, 'c' => $here, 'closed' => $here, 'far' => $there) as $name => $project) {
+            $id[$name] = $tasks->create(array('project_id' => $project, 'title' => $name));
+        }
+        foreach (array(array('c', 'closed'), array('b', 'a'), array('b', 'far'), array('b', 'closed'), array('closed', 'a')) as $pair) {
+            $links->create($id[$pair[0]], $id[$pair[1]], $blockedBy);
+        }
+        $status->close($id['closed']);
+
+        $map = (new DependencyModel($this->container))->getProjectBlockedMap($here);
+        ksort($map);
+        $this->assertSame(array(
+            $id['a']      => array('open_blockers' => 0, 'blocks' => 2),
+            $id['b']      => array('open_blockers' => 2, 'blocks' => 0),
+            $id['closed'] => array('open_blockers' => 1, 'blocks' => 2),
+        ), $map);
+    }
 }

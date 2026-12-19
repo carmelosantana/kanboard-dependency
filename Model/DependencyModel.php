@@ -3,8 +3,10 @@
 namespace Kanboard\Plugin\DependencyPlugin\Model;
 
 use Kanboard\Core\Base;
+use Kanboard\Model\ColumnModel;
 use Kanboard\Model\TaskLinkModel;
 use Kanboard\Model\TaskModel;
+use Kanboard\Model\UserModel;
 
 /**
  * Dependency model
@@ -16,6 +18,9 @@ use Kanboard\Model\TaskModel;
  */
 class DependencyModel extends Base
 {
+    /** Ids in one IN (...) list, well under every database's parameter limit. */
+    private const CHUNK = 500;
+
     /**
      * Per-project memoization cache.
      *
@@ -65,9 +70,78 @@ class DependencyModel extends Base
     }
 
     /**
-     * Populate open_blockers counts: for each subject task T in the project that has
-     * an "is blocked by" link to an opposite task, count how many of those opposite
-     * tasks are still open.
+     * Whether both link labels this plugin reads exist. An admin can rename them.
+     *
+     * @access public
+     * @return bool
+     */
+    public function linksConfigured()
+    {
+        return ! empty($this->linkModel->getByLabel('is blocked by')) && ! empty($this->linkModel->getByLabel('blocks'));
+    }
+
+    /**
+     * One page of the project's open tasks that have an open blocker, by task id.
+     * Unlike the map, closed tasks are left out.
+     *
+     * @access public
+     * @param  int $projectId
+     * @param  int $limit
+     * @param  int $offset
+     * @return array{total: int, tasks: array[]} each task carries every open blocker's id in blocker_ids
+     */
+    public function blockedTasks($projectId, $limit, $offset)
+    {
+        if (! $this->linksConfigured()) {
+            return array('total' => 0, 'tasks' => array());
+        }
+
+        $blockers = $this->openBlockerIds((int) $projectId, $this->linkModel->getByLabel('is blocked by')['id']);
+        $open = $this->openTaskIds(array_keys($blockers));
+        sort($open);
+        $page = array_slice($open, $offset, $limit);
+
+        $tasks = array();
+        foreach ($this->getTasks($page) as $task) {
+            $tasks[] = $task + array('blocker_ids' => $blockers[$task['id']]);
+        }
+
+        return array('total' => count($open), 'tasks' => $tasks);
+    }
+
+    /**
+     * Tasks by id, in id order, with their column and assignee.
+     *
+     * @access public
+     * @param  int[] $taskIds
+     * @return array[]
+     */
+    public function getTasks(array $taskIds)
+    {
+        $tasks = array();
+        sort($taskIds);
+        foreach (array_chunk($taskIds, self::CHUNK) as $ids) {
+            $tasks = array_merge($tasks, $this->db->table(TaskModel::TABLE)
+                ->columns(
+                    TaskModel::TABLE.'.id',
+                    TaskModel::TABLE.'.title',
+                    TaskModel::TABLE.'.project_id',
+                    ColumnModel::TABLE.'.title AS column_name',
+                    UserModel::TABLE.'.name AS assignee_name',
+                    UserModel::TABLE.'.username AS assignee_username'
+                )
+                ->join(ColumnModel::TABLE, 'id', 'column_id', TaskModel::TABLE)
+                ->join(UserModel::TABLE, 'id', 'owner_id', TaskModel::TABLE)
+                ->in(TaskModel::TABLE.'.id', $ids)
+                ->asc(TaskModel::TABLE.'.id')
+                ->findAll());
+        }
+
+        return $tasks;
+    }
+
+    /**
+     * Populate open_blockers counts.
      *
      * @access private
      * @param  array $map
@@ -76,6 +150,22 @@ class DependencyModel extends Base
      * @return void
      */
     private function applyOpenBlockers(array &$map, $projectId, $blockedById)
+    {
+        foreach ($this->openBlockerIds($projectId, $blockedById) as $taskId => $blockerIds) {
+            $map[$taskId] = array('open_blockers' => count($blockerIds), 'blocks' => 0);
+        }
+    }
+
+    /**
+     * For each subject task T in the project that has an "is blocked by" link to an
+     * opposite task, the ids of those opposite tasks that are still open.
+     *
+     * @access private
+     * @param  int $projectId
+     * @param  int $blockedById
+     * @return array<int, int[]>
+     */
+    private function openBlockerIds($projectId, $blockedById)
     {
         // Query A: all "is blocked by" link rows whose subject task belongs to the project.
         $rows = $this->db->table(TaskLinkModel::TABLE)
@@ -88,34 +178,36 @@ class DependencyModel extends Base
             ->eq(TaskModel::TABLE.'.project_id', $projectId)
             ->findAll();
 
-        if (empty($rows)) {
-            return;
-        }
+        $open = array_flip($this->openTaskIds(array_unique(array_column($rows, 'opposite_task_id'))));
 
-        $oppositeIds = array();
+        $blockers = array();
         foreach ($rows as $row) {
-            $oppositeIds[$row['opposite_task_id']] = true;
-        }
-        $oppositeIds = array_keys($oppositeIds);
-
-        $openIds = array();
-        if (! empty($oppositeIds)) {
-            $openIds = $this->db->table(TaskModel::TABLE)
-                ->in('id', $oppositeIds)
-                ->eq('is_active', TaskModel::STATUS_OPEN)
-                ->findAllByColumn('id');
-        }
-        $openIds = ! empty($openIds) ? array_flip($openIds) : array();
-
-        foreach ($rows as $row) {
-            if (isset($openIds[$row['opposite_task_id']])) {
-                $taskId = $row['task_id'];
-                if (! isset($map[$taskId])) {
-                    $map[$taskId] = array('open_blockers' => 0, 'blocks' => 0);
-                }
-                $map[$taskId]['open_blockers']++;
+            if (isset($open[$row['opposite_task_id']])) {
+                $blockers[$row['task_id']][] = (int) $row['opposite_task_id'];
             }
         }
+
+        return $blockers;
+    }
+
+    /**
+     * Which of these tasks are open.
+     *
+     * @access private
+     * @param  int[] $taskIds
+     * @return int[]
+     */
+    private function openTaskIds(array $taskIds)
+    {
+        $open = array();
+        foreach (array_chunk($taskIds, self::CHUNK) as $ids) {
+            $open = array_merge($open, $this->db->table(TaskModel::TABLE)
+                ->in('id', $ids)
+                ->eq('is_active', TaskModel::STATUS_OPEN)
+                ->findAllByColumn('id'));
+        }
+
+        return array_map('intval', $open);
     }
 
     /**
