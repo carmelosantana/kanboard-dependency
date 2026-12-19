@@ -47,6 +47,25 @@ synchronously in the same request as the link creation, so the flash message
 displays as expected. Either way, the cyclic link itself is always removed —
 only the user-facing notification is affected by the deployment mode.
 
+## MCP tools
+
+With the [McpServer](https://github.com/carmelosantana/kanboard-mcp-server)
+plugin 0.7.0 or later, agents can ask which tasks are blocked. Without it
+nothing changes.
+
+| Tool | Actions | Who |
+|---|---|---|
+| `dependency_status` | `blocked`, `check_link` | `blocked` needs access to the project's board. `check_link` needs access to both tasks. Read-only tokens may call it. |
+
+- `blocked` lists the project's open tasks that still have an open blocker, in
+  pages. Closed tasks are left out.
+- A blocker in a project the caller cannot open is counted in
+  `hidden_blockers`, never named.
+- `check_link` says whether the cycle guard would remove a link. It creates
+  nothing.
+- `links_configured` is false when the `blocks` or `is blocked by` link label
+  was renamed. Nothing can be listed or checked then.
+
 ## Install
 
 **Option A — manual:**
@@ -72,8 +91,7 @@ you're running the ModMenu plugin manager.
 
 ## No HTTP endpoints
 
-DependencyPlugin ships no controller and no JSON/AJAX endpoint in this
-release. The calendar badge is produced entirely server-side: CalendarPlugin
+DependencyPlugin ships no controller and no JSON/AJAX endpoint. The calendar badge is produced entirely server-side: CalendarPlugin
 builds its FullCalendar event payload and calls out to DependencyPlugin's
 `calendarEventDecorators` closure to attach the badge before the response is
 sent, so there's no client-side request for DependencyPlugin to serve. If a

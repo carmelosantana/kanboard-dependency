@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0 — Unreleased
+
+- Agents can list a project's blocked tasks, and check a link for a cycle, over MCP with `dependency_status`. Needs McpServer 0.7.0.
+
 ## 1.1.1 — 2026-12-11
 
 - The status pill is no longer uppercase.

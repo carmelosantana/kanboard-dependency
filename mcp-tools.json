@@ -1,0 +1,26 @@
+{
+    "plugin": "DependencyPlugin",
+    "version": "1.2.0",
+    "tools": [
+        {
+            "name": "dependency_status",
+            "title": "Task dependency status",
+            "description": "List the open tasks in a project that are blocked by tasks still open, or check whether a new dependency link would create a cycle. Use blocked before picking work: open tasks it does not list have no open blocker. Use check_link before create_task_link with \"is blocked by\" or \"blocks\", because DependencyPlugin removes a link that closes a cycle. For one task's links, use get_all_task_links. Read only, for anyone who can open the project.",
+            "profiles": ["full", "admin"],
+            "readTokens": true,
+            "annotations": {"readOnlyHint": true},
+            "argumentSchemas": {
+                "project_id": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+                "task_id": {"type": "integer", "minimum": 1, "maximum": 2147483647, "description": "The task that would be blocked."},
+                "blocked_by_task_id": {"type": "integer", "minimum": 1, "maximum": 2147483647, "description": "The task that would block it."},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Default 50."},
+                "offset": {"type": "integer", "minimum": 0, "description": "The next_offset of the previous page."}
+            },
+            "actions": [
+                {"name": "blocked", "handler": "listBlocked", "params": {"required": ["project_id"], "optional": ["limit", "offset"]}, "errors": []},
+                {"name": "check_link", "handler": "checkLink", "params": {"required": ["task_id", "blocked_by_task_id"], "optional": []}, "errors": []}
+            ]
+        }
+    ],
+    "errors": {}
+}
