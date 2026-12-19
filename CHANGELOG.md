@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.0 — Unreleased
+## 1.2.0 — 2026-12-19
 
 - Agents can list a project's blocked tasks, and check a link for a cycle, over MCP with `dependency_status`. Needs McpServer 0.7.0.
 
