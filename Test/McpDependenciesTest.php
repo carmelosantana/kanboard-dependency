@@ -205,10 +205,11 @@ class McpDependenciesTest extends Base
         $task = $this->task('Ship');
         $link = $this->container['linkModel']->getByLabel('is blocked by');
         $column = $this->container['columnModel']->getFirstColumnId($this->projectId);
+        $swimlane = $this->container['swimlaneModel']->getFirstActiveSwimlaneId($this->projectId);
         $db = $this->container['db'];
         $db->startTransaction();
         for ($i = 0; $i < 501; $i++) {
-            $db->table('tasks')->insert(array('project_id' => $this->projectId, 'column_id' => $column, 'title' => 'B' . $i, 'is_active' => 1));
+            $db->table('tasks')->insert(array('project_id' => $this->projectId, 'column_id' => $column, 'swimlane_id' => $swimlane, 'title' => 'B' . $i, 'is_active' => 1));
             $db->table('task_has_links')->insert(array('link_id' => $link['id'], 'task_id' => $task, 'opposite_task_id' => $db->getLastId()));
         }
         $db->closeTransaction();
