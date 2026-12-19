@@ -14,7 +14,7 @@
                 "task_id": {"type": "integer", "minimum": 1, "maximum": 2147483647, "description": "The task that would be blocked."},
                 "blocked_by_task_id": {"type": "integer", "minimum": 1, "maximum": 2147483647, "description": "The task that would block it."},
                 "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Default 50."},
-                "offset": {"type": "integer", "minimum": 0, "description": "The next_offset of the previous page."}
+                "offset": {"type": "integer", "minimum": 0, "maximum": 2147483647, "description": "The next_offset of the previous page."}
             },
             "actions": [
                 {"name": "blocked", "handler": "listBlocked", "params": {"required": ["project_id"], "optional": ["limit", "offset"]}, "errors": []},
